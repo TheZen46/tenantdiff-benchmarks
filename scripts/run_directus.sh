@@ -13,9 +13,17 @@ DB_HOST_PATH="${WORK_DIR}/db/data.db"
 SNAP_PATH="${WORK_DIR}/data.clean.db"
 
 mkdir -p "${OUT_DIR}" "${WORK_DIR}/db"
+chmod 755 "${WORK_DIR}"
 chmod 777 "${WORK_DIR}/db"
+sudo chown -R 1000:1000 "${WORK_DIR}/db" 2>/dev/null || true
 
 cleanup() {
+  local rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "=== Directus failure diagnostics (exit=$rc) ===" >&2
+    docker ps -a --filter "name=${CONTAINER}" >&2 || true
+    docker logs "${CONTAINER}" >&2 || true
+  fi
   docker rm -f "${CONTAINER}" >/dev/null 2>&1 || true
   rm -rf "${WORK_DIR}"
   rm -f "${OUT_DIR}"/trace_*.jsonl
@@ -30,12 +38,18 @@ docker run -d --name "${CONTAINER}" -p "127.0.0.1:${APP_PORT}:8055" \
   -e ADMIN_PASSWORD="admin-pass-directus" \
   -e DB_CLIENT="sqlite3" \
   -e DB_FILENAME="/directus/database/data.db" \
+  -e HOST="0.0.0.0" \
+  -e PORT="8055" \
   -e WEBSOCKETS_ENABLED="false" \
   directus/directus:10.13.1 >/dev/null
 
 for _ in $(seq 1 90); do
   if curl -fsS "${BASE_URL}/server/ping" >/dev/null 2>&1; then
     break
+  fi
+  if [ "$(docker inspect -f '{{.State.Running}}' "${CONTAINER}" 2>/dev/null || echo false)" != "true" ]; then
+    echo "ERROR: ${CONTAINER} stopped during startup" >&2
+    exit 1
   fi
   sleep 2
 done

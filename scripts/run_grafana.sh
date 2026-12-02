@@ -6,6 +6,13 @@ OUT_DIR="results/grafana"
 mkdir -p "${OUT_DIR}"
 
 cleanup() {
+  local rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "=== Grafana failure diagnostics (exit=$rc) ===" >&2
+    docker ps -a --filter "name=td-grafana-" >&2 || true
+    docker logs td-grafana-vuln_8_3_4 >&2 || true
+    docker logs td-grafana-fix_8_3_5 >&2 || true
+  fi
   docker rm -f td-grafana-vuln_8_3_4 td-grafana-fix_8_3_5 >/dev/null 2>&1 || true
   rm -f "${OUT_DIR}"/trace_*.jsonl
 }
@@ -26,6 +33,10 @@ start_grafana() {
   for _ in $(seq 1 90); do
     if curl -fsS "http://127.0.0.1:${port}/api/health" >/dev/null 2>&1; then
       return 0
+    fi
+    if [ "$(docker inspect -f '{{.State.Running}}' "${name}" 2>/dev/null || echo false)" != "true" ]; then
+      echo "ERROR: ${name} (${image}) stopped during startup" >&2
+      return 1
     fi
     sleep 1
   done
