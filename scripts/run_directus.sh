@@ -208,6 +208,19 @@ for f in "${OUT_DIR}"/*.stderr.log; do
   fi
 done
 
+python3 - "${OUT_DIR}/controlled_mutations.json" <<'PY'
+import json, sys
+doc = json.load(open(sys.argv[1], encoding="utf-8"))
+patch_confirmed = False
+for f in doc["result"]["findings"]:
+    ev = f.get("evidence", {})
+    print(f"Finding: {f['method']} {f['route_template']} -> {f['status']} rule={f.get('rule_id','')} basis={ev.get('confirm_basis','')} reason={ev.get('reason','')}")
+    if f["method"] == "PATCH" and f["status"] == "CONFIRMED" and f.get("rule_id") == "TD004":
+        patch_confirmed = True
+if not patch_confirmed:
+    raise SystemExit("ERROR: Expected Directus GET-paired PATCH to produce CONFIRMED TD004")
+PY
+
 python3 scripts/summarize_result.py "${OUT_DIR}" \
   "directus_clean_negative=${OUT_DIR}/clean_negative.json:0" \
   "directus_controlled_readonly=${OUT_DIR}/controlled_readonly.json:1" \
