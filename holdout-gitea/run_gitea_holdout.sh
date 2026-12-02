@@ -167,7 +167,7 @@ curl -fsS -H "Authorization: ${GITEA_A_AUTH}" -X PUT -H "Content-Type: applicati
   --format json \
   --out "${OUT_DIR}/controlled_p1_read.json" 2>"${OUT_DIR}/controlled_p1_read.stderr.log" || true
 
-# Phase 3 (P2 Causal Write): Controlled collaborator write grant + --allow-mutations PATCH label -> expected exit 1 TD004 (C4).
+# Phase 3 (P2 Causal Write): Controlled collaborator write grant + --allow-mutations PATCH label -> expected exit 1 TD005 (C4).
 bash scripts/sqlite_reset.sh restore "${CONTAINER}" "${DB_HOST_PATH}" "${SNAP_PATH}" "${BASE_URL}/api/v1/version"
 curl -fsS -H "Authorization: ${GITEA_A_AUTH}" -X PUT -H "Content-Type: application/json" \
   -d '{"permission":"write"}' "${BASE_URL}/api/v1/repos/org_alpha/vault-a/collaborators/tenant_b" >/dev/null
@@ -218,7 +218,7 @@ assert p1["exit_code"] == 1 and any(f["status"] == "CONFIRMED" and f.get("rule_i
 
 p2 = json.load(open(sys.argv[3], encoding="utf-8"))["result"]
 assert p2["exit_code"] == 1 and any(
-    f["method"] == "PATCH" and f["status"] == "CONFIRMED" and f.get("rule_id") == "TD004" and f.get("evidence", {}).get("confirm_basis") == "C4_CAUSAL_WRITE"
+    f["method"] == "PATCH" and f["status"] == "CONFIRMED" and f.get("rule_id") == "TD005" and f.get("evidence", {}).get("confirm_basis") == "C4_CAUSAL_WRITE"
     for f in p2["findings"]
 ), p2["findings"]
 

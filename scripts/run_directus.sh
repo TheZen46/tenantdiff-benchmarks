@@ -329,10 +329,10 @@ patch_confirmed = False
 for f in mut["findings"]:
     ev = f.get("evidence", {})
     print(f"Finding: {f['method']} {f['route_template']} -> {f['status']} rule={f.get('rule_id','')} basis={ev.get('confirm_basis','')} reason={ev.get('reason','')}")
-    if f["method"] == "PATCH" and f["status"] == "CONFIRMED" and f.get("rule_id") == "TD004":
+    if f["method"] == "PATCH" and f["status"] == "CONFIRMED" and f.get("rule_id") == "TD005":
         patch_confirmed = True
 if not patch_confirmed:
-    raise SystemExit("ERROR: Expected Directus GET-paired PATCH to produce CONFIRMED TD004")
+    raise SystemExit("ERROR: Expected Directus GET-paired PATCH to produce CONFIRMED TD005")
 PY
 
 python3 scripts/summarize_result.py "${OUT_DIR}" \
