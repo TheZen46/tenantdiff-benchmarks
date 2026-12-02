@@ -46,9 +46,9 @@ curl -fsS "${BASE_URL}/api/v1/version" >/dev/null
 
 # Bootstrap two isolated orgs and users via official Gitea CLI inside the container.
 docker exec --user git "${CONTAINER}" gitea admin user create \
-  --username tenant_a --password tenant-a-pass --email a@example.local --must-change-password=false >/dev/null
+  --username tenant_a --password tenant-a-pass --email a@example.com --must-change-password=false >/dev/null
 docker exec --user git "${CONTAINER}" gitea admin user create \
-  --username tenant_b --password tenant-b-pass --email b@example.local --must-change-password=false >/dev/null
+  --username tenant_b --password tenant-b-pass --email b@example.com --must-change-password=false >/dev/null
 
 export GITEA_A_AUTH="Basic $(printf 'tenant_a:tenant-a-pass' | base64 -w0)"
 export GITEA_B_AUTH="Basic $(printf 'tenant_b:tenant-b-pass' | base64 -w0)"

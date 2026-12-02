@@ -47,25 +47,25 @@ start_grafana() {
 seed_grafana() {
   local base="$1"
   local admin_auth="admin:admin-pass-local"
+  local b_auth="tenant_b:tenantb-pass-local"
 
-  # Create user B with Viewer/non-admin role so CVE-2022-21713 team read IDOR applies on 8.3.4.
+  # Create user B as Editor (with GF_USERS_EDITORS_CAN_ADMIN=true) so B owns team_b legitimately,
+  # while lacking access to admin's team_a on 8.3.5 (and exposing CVE-2022-21713 on 8.3.4).
   local b_id
   b_id=$(curl -fsS -u "${admin_auth}" -H "Content-Type: application/json" \
-    -d '{"name":"Tenant B","email":"tenantb@example.local","login":"tenant_b","password":"tenantb-pass-local"}' \
+    -d '{"name":"Tenant B","email":"tenantb@example.com","login":"tenant_b","password":"tenantb-pass-local"}' \
     "${base}/api/admin/users" | python3 -c 'import json,sys; print(json.load(sys.stdin)["id"])')
   curl -fsS -u "${admin_auth}" -X PATCH -H "Content-Type: application/json" \
-    -d '{"role":"Viewer"}' "${base}/api/org/users/${b_id}" >/dev/null
+    -d '{"role":"Editor"}' "${base}/api/org/users/${b_id}" >/dev/null
 
-  # Create Team A owned by admin (Tenant A canary) and Team B owned by Tenant B (clean peer).
+  # Create Team A owned by admin (Tenant A canary) and Team B created/owned by Tenant B.
   local team_a_id team_b_id
   team_a_id=$(curl -fsS -u "${admin_auth}" -H "Content-Type: application/json" \
-    -d '{"name":"canary-team-alpha-9911","email":"alpha@example.local"}' \
+    -d '{"name":"canary-team-alpha-9911","email":"alpha@example.com"}' \
     "${base}/api/teams" | python3 -c 'import json,sys; print(json.load(sys.stdin)["teamId"])')
-  team_b_id=$(curl -fsS -u "${admin_auth}" -H "Content-Type: application/json" \
-    -d '{"name":"globex-team-beta-2026","email":"beta@example.local"}' \
+  team_b_id=$(curl -fsS -u "${b_auth}" -H "Content-Type: application/json" \
+    -d '{"name":"globex-team-beta-2026","email":"beta@example.com"}' \
     "${base}/api/teams" | python3 -c 'import json,sys; print(json.load(sys.stdin)["teamId"])')
-  curl -fsS -u "${admin_auth}" -H "Content-Type: application/json" \
-    -d "{\"userId\":${b_id}}" "${base}/api/teams/${team_b_id}/members" >/dev/null
 
   echo "${team_a_id}:${team_b_id}"
 }

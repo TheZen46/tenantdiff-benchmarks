@@ -34,7 +34,7 @@ docker run -d --name "${CONTAINER}" -p "127.0.0.1:${APP_PORT}:8055" \
   -v "${WORK_DIR}/db:/directus/database" \
   -e KEY="td-bench-directus-key-01" \
   -e SECRET="td-bench-directus-secret-01" \
-  -e ADMIN_EMAIL="admin@example.local" \
+  -e ADMIN_EMAIL="admin@example.com" \
   -e ADMIN_PASSWORD="admin-pass-directus" \
   -e DB_CLIENT="sqlite3" \
   -e DB_FILENAME="/directus/database/data.db" \
@@ -57,7 +57,7 @@ curl -fsS "${BASE_URL}/server/ping" >/dev/null
 
 admin_login() {
   curl -fsS -H "Content-Type: application/json" \
-    -d '{"email":"admin@example.local","password":"admin-pass-directus"}' \
+    -d '{"email":"admin@example.com","password":"admin-pass-directus"}' \
     "${BASE_URL}/auth/login" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])'
 }
 
@@ -98,10 +98,10 @@ for ROLE_AND_TENANT in "${ROLE_A}:org_a" "${ROLE_B}:org_b"; do
 done
 
 curl -fsS -H "Authorization: Bearer ${ADMIN_TOK}" -H "Content-Type: application/json" \
-  -d "{\"email\":\"a@example.local\",\"password\":\"pass-a-local\",\"role\":\"${ROLE_A}\",\"status\":\"active\"}" \
+  -d "{\"email\":\"a@example.com\",\"password\":\"pass-a-local\",\"role\":\"${ROLE_A}\",\"status\":\"active\"}" \
   "${BASE_URL}/users" >/dev/null
 curl -fsS -H "Authorization: Bearer ${ADMIN_TOK}" -H "Content-Type: application/json" \
-  -d "{\"email\":\"b@example.local\",\"password\":\"pass-b-local\",\"role\":\"${ROLE_B}\",\"status\":\"active\"}" \
+  -d "{\"email\":\"b@example.com\",\"password\":\"pass-b-local\",\"role\":\"${ROLE_B}\",\"status\":\"active\"}" \
   "${BASE_URL}/users" >/dev/null
 
 INV_A=$(curl -fsS -H "Authorization: Bearer ${ADMIN_TOK}" -H "Content-Type: application/json" \
@@ -116,10 +116,10 @@ curl -fsS -H "Authorization: Bearer ${ADMIN_TOK}" -H "Content-Type: application/
 export DIRECTUS_A_TOKEN
 export DIRECTUS_B_TOKEN
 DIRECTUS_A_TOKEN=$(curl -fsS -H "Content-Type: application/json" \
-  -d '{"email":"a@example.local","password":"pass-a-local"}' \
+  -d '{"email":"a@example.com","password":"pass-a-local"}' \
   "${BASE_URL}/auth/login" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])')
 DIRECTUS_B_TOKEN=$(curl -fsS -H "Content-Type: application/json" \
-  -d '{"email":"b@example.local","password":"pass-b-local"}' \
+  -d '{"email":"b@example.com","password":"pass-b-local"}' \
   "${BASE_URL}/auth/login" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])')
 
 # Deterministic SQLite snapshot via docker stop -> clean copy -> docker start.
@@ -166,10 +166,10 @@ bash scripts/sqlite_reset.sh restore "${CONTAINER}" "${DB_HOST_PATH}" "${SNAP_PA
 # Refresh tokens post-restart and grant unscoped read+update on invoices to tenant_b_role (controlled RBAC bug).
 ADMIN_TOK=$(admin_login)
 DIRECTUS_A_TOKEN=$(curl -fsS -H "Content-Type: application/json" \
-  -d '{"email":"a@example.local","password":"pass-a-local"}' \
+  -d '{"email":"a@example.com","password":"pass-a-local"}' \
   "${BASE_URL}/auth/login" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])')
 DIRECTUS_B_TOKEN=$(curl -fsS -H "Content-Type: application/json" \
-  -d '{"email":"b@example.local","password":"pass-b-local"}' \
+  -d '{"email":"b@example.com","password":"pass-b-local"}' \
   "${BASE_URL}/auth/login" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])')
 
 for PERM_ID in $(curl -g -fsS -H "Authorization: Bearer ${ADMIN_TOK}" \
@@ -200,6 +200,13 @@ record_traces "vuln"
 
 # Deterministic SQLite restore after mutation testing.
 bash scripts/sqlite_reset.sh restore "${CONTAINER}" "${DB_HOST_PATH}" "${SNAP_PATH}" "${BASE_URL}/server/ping"
+
+for f in "${OUT_DIR}"/*.stderr.log; do
+  if [ -s "$f" ]; then
+    echo "=== $f ==="
+    cat "$f"
+  fi
+done
 
 python3 scripts/summarize_result.py "${OUT_DIR}" \
   "directus_clean_negative=${OUT_DIR}/clean_negative.json:0" \
