@@ -1,0 +1,171 @@
+name: Benchmark Tier-1
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenantdiff_repo:
+        description: "Source repository for tenantdiff"
+        required: true
+        default: "TheZen46/tenantdiff"
+      tenantdiff_ref:
+        description: "Git ref (branch, tag, or SHA) of tenantdiff to evaluate"
+        required: true
+        default: "main"
+      run_holdout_gitea:
+        description: "Unlock Gitea Holdout Blind (ONLY after v0.1 freeze and Grafana/Directus stability)"
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tenantdiff_ref }}
+  cancel-in-progress: true
+
+jobs:
+  grafana-tier1:
+    name: Tier-1 Grafana (CVE-2022-21713 + Clean Negative)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout benchmark harness
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Clone public tenantdiff repository
+        env:
+          TENANTDIFF_REPO: ${{ inputs.tenantdiff_repo }}
+          TENANTDIFF_REF: ${{ inputs.tenantdiff_ref }}
+        run: |
+          set -euo pipefail
+          git init _tenantdiff
+          git -C _tenantdiff remote add origin "https://github.com/${TENANTDIFF_REPO}.git"
+          git -C _tenantdiff fetch --depth 1 origin "${TENANTDIFF_REF}"
+          git -C _tenantdiff checkout FETCH_HEAD
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: _tenantdiff/go.mod
+          cache: true
+
+      - name: Build tenantdiff binary
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          (cd _tenantdiff && go build -trimpath -o ../bin/tenantdiff ./cmd/tenantdiff)
+
+      - name: Run Grafana Tier-1 benchmark
+        env:
+          TENANTDIFF_BIN: ${{ github.workspace }}/bin/tenantdiff
+        run: |
+          set -euo pipefail
+          chmod +x scripts/*.sh
+          bash scripts/run_grafana.sh
+
+      - name: Upload Grafana results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-grafana-tier1
+          path: results/grafana/
+
+  directus-tier1:
+    name: Tier-1 Directus (Node.js Real-App FPR & Controlled Patch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout benchmark harness
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Clone public tenantdiff repository
+        env:
+          TENANTDIFF_REPO: ${{ inputs.tenantdiff_repo }}
+          TENANTDIFF_REF: ${{ inputs.tenantdiff_ref }}
+        run: |
+          set -euo pipefail
+          git init _tenantdiff
+          git -C _tenantdiff remote add origin "https://github.com/${TENANTDIFF_REPO}.git"
+          git -C _tenantdiff fetch --depth 1 origin "${TENANTDIFF_REF}"
+          git -C _tenantdiff checkout FETCH_HEAD
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: _tenantdiff/go.mod
+          cache: true
+
+      - name: Build tenantdiff binary
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          (cd _tenantdiff && go build -trimpath -o ../bin/tenantdiff ./cmd/tenantdiff)
+
+      - name: Run Directus Tier-1 benchmark
+        env:
+          TENANTDIFF_BIN: ${{ github.workspace }}/bin/tenantdiff
+        run: |
+          set -euo pipefail
+          chmod +x scripts/*.sh
+          bash scripts/run_directus.sh
+
+      - name: Upload Directus results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-directus-tier1
+          path: results/directus/
+
+  gitea-holdout-blind:
+    name: Tier-1 Holdout Blind Gitea (Cold Run)
+    if: ${{ inputs.run_holdout_gitea }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout benchmark harness
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Clone public tenantdiff repository
+        env:
+          TENANTDIFF_REPO: ${{ inputs.tenantdiff_repo }}
+          TENANTDIFF_REF: ${{ inputs.tenantdiff_ref }}
+        run: |
+          set -euo pipefail
+          git init _tenantdiff
+          git -C _tenantdiff remote add origin "https://github.com/${TENANTDIFF_REPO}.git"
+          git -C _tenantdiff fetch --depth 1 origin "${TENANTDIFF_REF}"
+          git -C _tenantdiff checkout FETCH_HEAD
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: _tenantdiff/go.mod
+          cache: true
+
+      - name: Build tenantdiff binary
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          (cd _tenantdiff && go build -trimpath -o ../bin/tenantdiff ./cmd/tenantdiff)
+
+      - name: Run Gitea Holdout Blind
+        env:
+          TENANTDIFF_BIN: ${{ github.workspace }}/bin/tenantdiff
+        run: |
+          set -euo pipefail
+          chmod +x scripts/*.sh holdout-gitea/*.sh
+          bash holdout-gitea/run_gitea_holdout.sh
+
+      - name: Upload Gitea Holdout results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-gitea-holdout-blind
+          path: results/gitea-holdout/

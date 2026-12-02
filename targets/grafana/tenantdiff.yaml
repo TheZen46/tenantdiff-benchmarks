@@ -1,0 +1,29 @@
+schema_version: 1
+target:
+  base_url: "http://127.0.0.1:13000"
+actors:
+  tenant_a:
+    tenant: "org_a"
+    role: "admin"
+    verify_url: "/api/user"
+    auth:
+      env:
+        Authorization:
+          var: "GRAFANA_A_AUTH"
+  tenant_b:
+    tenant: "org_b"
+    role: "viewer"
+    verify_url: "/api/user"
+    auth:
+      env:
+        Authorization:
+          var: "GRAFANA_B_AUTH"
+canaries:
+  tenant_a:
+    - name: acme_team_name
+      value: "canary-team-alpha-9911"
+policy:
+  shared_endpoints:
+    - "GET /api/health"
+    - "GET /api/frontend/settings"
+  max_inconclusive_ratio: 0.20

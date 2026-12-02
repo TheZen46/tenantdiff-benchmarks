@@ -1,0 +1,10 @@
+results/
+bin/
+_tenantdiff/
+*.jsonl
+*.sarif
+*.db
+*.db-wal
+*.db-shm
+*.bak
+.env*

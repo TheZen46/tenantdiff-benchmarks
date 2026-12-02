@@ -1,0 +1,30 @@
+schema_version: 1
+target:
+  base_url: "http://127.0.0.1:13030"
+  ephemeral: true
+  write_canary: "td-gitea-holdout-canary"
+actors:
+  tenant_a:
+    tenant: "org_alpha"
+    role: "owner"
+    verify_url: "/api/v1/user"
+    auth:
+      env:
+        Authorization:
+          var: "GITEA_A_AUTH"
+  tenant_b:
+    tenant: "org_beta"
+    role: "member"
+    verify_url: "/api/v1/user"
+    auth:
+      env:
+        Authorization:
+          var: "GITEA_B_AUTH"
+canaries:
+  tenant_a:
+    - name: gitea_private_repo_desc
+      value: "canary-gitea-alpha-7731"
+policy:
+  shared_endpoints:
+    - "GET /api/v1/version"
+  max_inconclusive_ratio: 0.20
