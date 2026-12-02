@@ -38,10 +38,13 @@ def main() -> int:
             "exit_code": exit_code,
             "verdict": res["verdict"],
             "passed_expectation": passed,
+            "total_unique_routes": bal["total_unique_routes"],
+            "evaluated": bal["evaluated"],
             "confirmed": bal["confirmed"],
             "suspected": bal["suspected"],
             "pass": bal["pass"],
             "inconclusive": bal["inconclusive"],
+            "skipped_empty": bal.get("skipped_empty", 0),
             "skipped_unpaired": bal["skipped_unpaired"],
             "skipped_policy": bal["skipped_policy"],
             "unverified_ratio": round(float(bal["unverified_ratio"]), 4),
@@ -54,14 +57,14 @@ def main() -> int:
     md = [
         "# Tier-1 Benchmark Summary",
         "",
-        "| Case | Expected Exit | Actual Exit | Verdict | Confirmed | Suspected | Pass | Inconclusive | Unverified Ratio | CLI (ms) | Status |",
-        "| :--- | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Case | Routes | Expected Exit | Actual Exit | Verdict | Confirmed | Suspected | Pass | Inconclusive | SkipEmpty | Unverified Ratio | CLI (ms) | Status |",
+        "| :--- | :---: | :---: | :---: | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for r in rows:
         flag = "PASS" if r["passed_expectation"] else "FAIL"
         md.append(
-            f"| {r['case']} | {r['expected_exit']} | {r['exit_code']} | {r['verdict']} | "
-            f"{r['confirmed']} | {r['suspected']} | {r['pass']} | {r['inconclusive']} | "
+            f"| {r['case']} | {r['total_unique_routes']} | {r['expected_exit']} | {r['exit_code']} | {r['verdict']} | "
+            f"{r['confirmed']} | {r['suspected']} | {r['pass']} | {r['inconclusive']} | {r['skipped_empty']} | "
             f"{r['unverified_ratio']:.2%} | {r['cli_duration_ms']} | {flag} |"
         )
     (out_dir / "summary.md").write_text("\n".join(md) + "\n", encoding="utf-8")

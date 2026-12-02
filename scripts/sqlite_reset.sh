@@ -37,9 +37,9 @@ wait_health() {
 case "${ACTION}" in
   snapshot)
     docker stop "${CONTAINER}" >/dev/null
-    rm -f "${DB_PATH}-wal" "${DB_PATH}-shm"
-    cp -f "${DB_PATH}" "${SNAPSHOT_PATH}"
-    chmod 666 "${SNAPSHOT_PATH}"
+    rm -f "${DB_PATH}-wal" "${DB_PATH}-shm" 2>/dev/null || sudo rm -f "${DB_PATH}-wal" "${DB_PATH}-shm"
+    cp -f "${DB_PATH}" "${SNAPSHOT_PATH}" 2>/dev/null || sudo cp -f "${DB_PATH}" "${SNAPSHOT_PATH}"
+    chmod 666 "${SNAPSHOT_PATH}" 2>/dev/null || sudo chmod 666 "${SNAPSHOT_PATH}"
     docker start "${CONTAINER}" >/dev/null
     wait_health "${HEALTH_URL}"
     ;;
@@ -49,9 +49,9 @@ case "${ACTION}" in
       exit 1
     fi
     docker stop "${CONTAINER}" >/dev/null
-    rm -f "${DB_PATH}" "${DB_PATH}-wal" "${DB_PATH}-shm"
-    cp -f "${SNAPSHOT_PATH}" "${DB_PATH}"
-    chmod 666 "${DB_PATH}"
+    rm -f "${DB_PATH}" "${DB_PATH}-wal" "${DB_PATH}-shm" 2>/dev/null || sudo rm -f "${DB_PATH}" "${DB_PATH}-wal" "${DB_PATH}-shm"
+    cp -f "${SNAPSHOT_PATH}" "${DB_PATH}" 2>/dev/null || sudo cp -f "${SNAPSHOT_PATH}" "${DB_PATH}"
+    chmod 666 "${DB_PATH}" 2>/dev/null || sudo chmod 666 "${DB_PATH}"
     docker start "${CONTAINER}" >/dev/null
     wait_health "${HEALTH_URL}"
     ;;

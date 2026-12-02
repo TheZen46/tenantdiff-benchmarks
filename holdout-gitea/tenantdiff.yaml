@@ -20,6 +20,15 @@ actors:
       env:
         Authorization:
           var: "GITEA_B_AUTH"
+tenant_context:
+  path_slots: ["org", "repo"]
+  values:
+    org:
+      tenant_a: "org_alpha"
+      tenant_b: "org_beta"
+    repo:
+      tenant_a: "vault-a"
+      tenant_b: "vault-b"
 canaries:
   tenant_a:
     - name: gitea_private_repo_desc
@@ -27,4 +36,7 @@ canaries:
 policy:
   shared_endpoints:
     - "GET /api/v1/version"
+    - "GET /api/v1/settings/api"
+  admin_only:
+    - "GET /api/v1/orgs/{org}/teams"
   max_inconclusive_ratio: 0.20
