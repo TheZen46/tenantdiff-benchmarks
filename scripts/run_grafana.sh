@@ -163,6 +163,7 @@ run_case() {
     "/api/user/orgs" \
     "/api/user/teams" \
     "/api/user/preferences" \
+    "/api/org" \
     "/api/dashboards/home" \
     "/api/search?limit=10&page=1" \
     "/api/annotations?limit=10" \

@@ -209,9 +209,9 @@ record_traces() {
     "/roles" \
     "/roles/${ROLE_A}" \
     "/presets" \
-    "/collections" \
-    "/fields/invoices" \
-    "/fields/projects"
+    "/items/invoices?meta=total_count&limit=5" \
+    "/items/invoices?filter[status][_eq]=open" \
+    "/items/projects?meta=total_count&limit=5"
   do
     curl -g -fsS -H "Authorization: Bearer ${DIRECTUS_A_TOKEN}" "${PROXY_URL}${ep}" >/dev/null
   done
@@ -242,9 +242,9 @@ record_traces() {
     "/roles" \
     "/roles/${ROLE_B}" \
     "/presets" \
-    "/collections" \
-    "/fields/invoices" \
-    "/fields/projects"
+    "/items/invoices?meta=total_count&limit=5" \
+    "/items/invoices?filter[status][_eq]=open" \
+    "/items/projects?meta=total_count&limit=5"
   do
     curl -g -fsS -H "Authorization: Bearer ${DIRECTUS_B_TOKEN}" "${PROXY_URL}${ep}" >/dev/null
   done
