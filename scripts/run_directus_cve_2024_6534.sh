@@ -94,12 +94,13 @@ run_directus_phase() {
     done
   done
 
-  curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
+  local user_a user_b
+  user_a=$(curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
     -d "{\"email\":\"a@example.com\",\"password\":\"pass-a-local\",\"role\":\"${role_a}\",\"status\":\"active\"}" \
-    "${BASE_URL}/users" >/dev/null
-  curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
+    "${BASE_URL}/users" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
+  user_b=$(curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
     -d "{\"email\":\"b@example.com\",\"password\":\"pass-b-local\",\"role\":\"${role_b}\",\"status\":\"active\"}" \
-    "${BASE_URL}/users" >/dev/null
+    "${BASE_URL}/users" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
 
   export DIRECTUS_A_TOKEN DIRECTUS_B_TOKEN
   DIRECTUS_A_TOKEN=$(curl -fsS -H "Content-Type: application/json" \
@@ -110,11 +111,11 @@ run_directus_phase() {
     "${BASE_URL}/auth/login" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])')
 
   local preset_a preset_b
-  preset_a=$(curl -fsS -H "Authorization: Bearer ${DIRECTUS_A_TOKEN}" -H "Content-Type: application/json" \
-    -d '{"bookmark":"canary-directus-preset-alpha","collection":"directus_users"}' \
+  preset_a=$(curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
+    -d "{\"user\":\"${user_a}\",\"bookmark\":\"canary-directus-preset-alpha\",\"collection\":\"directus_users\"}" \
     "${BASE_URL}/presets" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
-  preset_b=$(curl -fsS -H "Authorization: Bearer ${DIRECTUS_B_TOKEN}" -H "Content-Type: application/json" \
-    -d '{"bookmark":"globex-preset-beta","collection":"directus_users"}' \
+  preset_b=$(curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
+    -d "{\"user\":\"${user_b}\",\"bookmark\":\"globex-preset-beta\",\"collection\":\"directus_users\"}" \
     "${BASE_URL}/presets" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
 
   bash scripts/sqlite_reset.sh snapshot "${container}" "${db_host_path}" "${snap_path}" "${BASE_URL}/server/ping"
