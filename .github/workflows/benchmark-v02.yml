@@ -1,0 +1,69 @@
+name: Benchmark v0.2 (Directus CVE-2024-6534)
+
+on:
+  workflow_dispatch:
+    inputs:
+      tenantdiff_repo:
+        description: "Source repository for tenantdiff"
+        required: true
+        default: "TheZen46/tenantdiff"
+      tenantdiff_ref:
+        description: "Git ref (branch, tag, or SHA) of tenantdiff to evaluate"
+        required: true
+        default: "dev/v0.2"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.tenantdiff_ref }}
+  cancel-in-progress: true
+
+jobs:
+  directus-cve-2024-6534:
+    name: Directus CVE-2024-6534 (10.13.0 Vuln vs 10.13.2 Patched)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout benchmark harness
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+
+      - name: Clone tenantdiff repository
+        env:
+          TENANTDIFF_REPO: ${{ inputs.tenantdiff_repo }}
+          TENANTDIFF_REF: ${{ inputs.tenantdiff_ref }}
+        run: |
+          set -euo pipefail
+          git init _tenantdiff
+          git -C _tenantdiff remote add origin "https://github.com/${TENANTDIFF_REPO}.git"
+          git -C _tenantdiff fetch --depth 1 origin "${TENANTDIFF_REF}"
+          git -C _tenantdiff checkout FETCH_HEAD
+
+      - name: Setup Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        with:
+          go-version-file: _tenantdiff/go.mod
+          cache: true
+
+      - name: Build tenantdiff binary
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          set -euo pipefail
+          mkdir -p bin
+          (cd _tenantdiff && go build -trimpath -o ../bin/tenantdiff ./cmd/tenantdiff)
+
+      - name: Run Directus CVE-2024-6534 benchmark
+        env:
+          TENANTDIFF_BIN: ${{ github.workspace }}/bin/tenantdiff
+        run: |
+          set -euo pipefail
+          chmod +x scripts/*.sh
+          bash scripts/run_directus_cve_2024_6534.sh
+
+      - name: Upload Directus CVE-2024-6534 results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: benchmark-directus-cve-2024-6534
+          path: results/directus-cve/

@@ -1,0 +1,32 @@
+schema_version: 1
+target:
+  base_url: "http://127.0.0.1:18056"
+  ephemeral: true
+  write_canary: "td-cve-2024-canary"
+actors:
+  tenant_a:
+    tenant: "org_a"
+    role: "member"
+    verify_url: "/users/me"
+    auth:
+      env:
+        Authorization:
+          var: "DIRECTUS_A_TOKEN"
+          prefix: "Bearer "
+  tenant_b:
+    tenant: "org_b"
+    role: "member"
+    verify_url: "/users/me"
+    auth:
+      env:
+        Authorization:
+          var: "DIRECTUS_B_TOKEN"
+          prefix: "Bearer "
+canaries:
+  tenant_a:
+    - name: directus_preset_a
+      value: "canary-directus-preset-alpha"
+policy:
+  shared_endpoints:
+    - "GET /server/info"
+  max_inconclusive_ratio: 0.20
