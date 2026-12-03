@@ -72,27 +72,17 @@ run_directus_phase() {
     -d '{"email":"admin@example.com","password":"admin-pass-directus"}' \
     "${BASE_URL}/auth/login" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["access_token"])')
 
+  # Create standard non-admin App User roles (app_access: true, admin_access: false).
+  # In vanilla Directus, app_access roles inherit @directus/system-data app-access-permissions.yaml:
+  #   - 10.13.0 (vuln, GHSA-3fff-gqw3-vj86): directus_presets update lacks validation.user == $CURRENT_USER
+  #   - 10.13.2 (patched): adds validation: { user: { _eq: $CURRENT_USER } }
   local role_a role_b
   role_a=$(curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
-    -d '{"name":"cve_tenant_a","app_access":false,"admin_access":false}' \
+    -d '{"name":"cve_app_tenant_a","app_access":true,"admin_access":false}' \
     "${BASE_URL}/roles" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
   role_b=$(curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
-    -d '{"name":"cve_tenant_b","app_access":false,"admin_access":false}' \
+    -d '{"name":"cve_app_tenant_b","app_access":true,"admin_access":false}' \
     "${BASE_URL}/roles" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["id"])')
-
-  for rid in "${role_a}" "${role_b}"; do
-    curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
-      -d "{\"role\":\"${rid}\",\"collection\":\"directus_users\",\"action\":\"read\",\"fields\":[\"id\",\"email\",\"status\"],\"permissions\":{\"id\":{\"_eq\":\"\$CURRENT_USER\"}}}" \
-      "${BASE_URL}/permissions" >/dev/null
-    curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
-      -d "{\"role\":\"${rid}\",\"collection\":\"directus_roles\",\"action\":\"read\",\"fields\":[\"id\",\"name\"],\"permissions\":{\"id\":{\"_eq\":\"\$CURRENT_ROLE\"}}}" \
-      "${BASE_URL}/permissions" >/dev/null
-    for act in read create update delete; do
-      curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
-        -d "{\"role\":\"${rid}\",\"collection\":\"directus_presets\",\"action\":\"${act}\",\"fields\":[\"*\"],\"permissions\":{\"user\":{\"_eq\":\"\$CURRENT_USER\"}}}" \
-        "${BASE_URL}/permissions" >/dev/null
-    done
-  done
 
   local user_a user_b
   user_a=$(curl -fsS -H "Authorization: Bearer ${admin_tok}" -H "Content-Type: application/json" \
